@@ -51,6 +51,13 @@ function checkAndLoadCurrentTab() {
             console.log('Announcements tab is visible, loading data...');
             loadAnnouncements();
         }
+
+        // 检查API配置共享选项卡是否显示
+        const apiConfigBlock = document.querySelector('.apiConfigBlock');
+        if (apiConfigBlock && isElementVisible(apiConfigBlock)) {
+            console.log('API config tab is visible, loading data...');
+            loadApiConfigs();
+        }
     }, 100); // 稍微延迟以确保DOM完全渲染
 }
 
@@ -105,6 +112,14 @@ function bindTabEvents() {
     if (oauthConfigButton) {
         oauthConfigButton.addEventListener('click', function() {
             showOAuthConfigTab();
+        });
+    }
+
+    // API配置共享选项卡
+    const apiConfigButton = document.querySelector('.apiConfigButton');
+    if (apiConfigButton) {
+        apiConfigButton.addEventListener('click', function() {
+            showApiConfigTab();
         });
     }
 }
@@ -202,25 +217,25 @@ function bindSystemLoadEvents() {
         });
     }
 
-	// 鼠标悬停用户统计区域时暂停自动刷新，便于查看
-	const userActivityList = document.getElementById('userActivityList');
-	if (userActivityList) {
-		userActivityList.addEventListener('mouseenter', function() {
-			pauseSystemLoadAutoRefresh();
-		});
-		userActivityList.addEventListener('mouseleave', function() {
-			resumeSystemLoadAutoRefresh();
-		});
-	}
+    // 鼠标悬停用户统计区域时暂停自动刷新，便于查看
+    const userActivityList = document.getElementById('userActivityList');
+    if (userActivityList) {
+        userActivityList.addEventListener('mouseenter', function() {
+            pauseSystemLoadAutoRefresh();
+        });
+        userActivityList.addEventListener('mouseleave', function() {
+            resumeSystemLoadAutoRefresh();
+        });
+    }
 
-	// 页面不可见时暂停，返回时恢复
-	document.addEventListener('visibilitychange', function() {
-		if (document.hidden) {
-			pauseSystemLoadAutoRefresh();
-		} else {
-			resumeSystemLoadAutoRefresh();
-		}
-	});
+    // 页面不可见时暂停，返回时恢复
+    document.addEventListener('visibilitychange', function() {
+        if (document.hidden) {
+            pauseSystemLoadAutoRefresh();
+        } else {
+            resumeSystemLoadAutoRefresh();
+        }
+    });
 }
 
 // 加载系统负载数据
@@ -230,7 +245,7 @@ async function loadSystemLoadData() {
 
         const response = await fetch('/api/system-load/', {
             method: 'GET',
-            headers: getRequestHeaders()
+            headers: getRequestHeaders(),
         });
 
         if (!response.ok) {
@@ -382,7 +397,7 @@ function updateUserActivity(usersData) {
     // 应用搜索过滤
     filteredUsers = userSearchTerm ? usersData.filter(user =>
         (user.userName && user.userName.toLowerCase().includes(userSearchTerm.toLowerCase())) ||
-        (user.userHandle && user.userHandle.toLowerCase().includes(userSearchTerm.toLowerCase()))
+        (user.userHandle && user.userHandle.toLowerCase().includes(userSearchTerm.toLowerCase())),
     ) : usersData;
 
     // 计算分页
@@ -453,9 +468,9 @@ function createPaginationControls(currentPage, totalPages, totalUsers) {
 
     // 第一页
     if (startPage > 1) {
-        html += `<button class="menu_button pagination-btn" data-page="1">1</button>`;
+        html += '<button class="menu_button pagination-btn" data-page="1">1</button>';
         if (startPage > 2) {
-            html += `<span style="opacity: 0.5;">...</span>`;
+            html += '<span style="opacity: 0.5;">...</span>';
         }
     }
 
@@ -471,7 +486,7 @@ function createPaginationControls(currentPage, totalPages, totalUsers) {
     // 最后一页
     if (endPage < totalPages) {
         if (endPage < totalPages - 1) {
-            html += `<span style="opacity: 0.5;">...</span>`;
+            html += '<span style="opacity: 0.5;">...</span>';
         }
         html += `<button class="menu_button pagination-btn" data-page="${totalPages}">${totalPages}</button>`;
     }
@@ -577,7 +592,7 @@ function getActivityLevelText(level) {
         'high': '高度活跃',
         'medium': '中等活跃',
         'low': '低度活跃',
-        'minimal': '轻度活跃'
+        'minimal': '轻度活跃',
     };
     return levelMap[level] || '未知';
 }
@@ -589,7 +604,7 @@ function getActivityLevelColor(level) {
         'high': '#e67e22',
         'medium': '#f39c12',
         'low': '#27ae60',
-        'minimal': '#95a5a6'
+        'minimal': '#95a5a6',
     };
     return colorMap[level] || '#666';
 }
@@ -630,7 +645,7 @@ async function clearSystemStats() {
     try {
         const response = await fetch('/api/system-load/clear', {
             method: 'POST',
-            headers: getRequestHeaders()
+            headers: getRequestHeaders(),
         });
 
         if (!response.ok) {
@@ -741,7 +756,7 @@ async function loadPurchaseLink() {
     try {
         const response = await fetch('/api/invitation-codes/purchase-link', {
             method: 'GET',
-            headers: getRequestHeaders()
+            headers: getRequestHeaders(),
         });
 
         if (response.ok) {
@@ -769,7 +784,7 @@ async function savePurchaseLink() {
         const response = await fetch('/api/invitation-codes/purchase-link', {
             method: 'POST',
             headers: getRequestHeaders(),
-            body: JSON.stringify({ purchaseLink })
+            body: JSON.stringify({ purchaseLink }),
         });
 
         if (!response.ok) {
@@ -861,7 +876,7 @@ async function loadInvitationCodes() {
 
         const response = await fetch('/api/invitation-codes/', {
             method: 'GET',
-            headers: getRequestHeaders()
+            headers: getRequestHeaders(),
         });
 
         if (!response.ok) {
@@ -924,7 +939,7 @@ function renderInvitationCodes() {
         filteredCodes = filteredCodes.filter(code =>
             code.code.toLowerCase().includes(codeSearchTerm.toLowerCase()) ||
             (code.createdBy && code.createdBy.toLowerCase().includes(codeSearchTerm.toLowerCase())) ||
-            (code.usedBy && code.usedBy.toLowerCase().includes(codeSearchTerm.toLowerCase()))
+            (code.usedBy && code.usedBy.toLowerCase().includes(codeSearchTerm.toLowerCase())),
         );
     }
 
@@ -1021,9 +1036,9 @@ function createCodePaginationControls(currentPage, totalPages, totalCodes) {
 
     // 第一页
     if (startPage > 1) {
-        html += `<button class="menu_button code-pagination-btn" data-page="1">1</button>`;
+        html += '<button class="menu_button code-pagination-btn" data-page="1">1</button>';
         if (startPage > 2) {
-            html += `<span style="opacity: 0.5;">...</span>`;
+            html += '<span style="opacity: 0.5;">...</span>';
         }
     }
 
@@ -1039,7 +1054,7 @@ function createCodePaginationControls(currentPage, totalPages, totalCodes) {
     // 最后一页
     if (endPage < totalPages) {
         if (endPage < totalPages - 1) {
-            html += `<span style="opacity: 0.5;">...</span>`;
+            html += '<span style="opacity: 0.5;">...</span>';
         }
         html += `<button class="menu_button code-pagination-btn" data-page="${totalPages}">${totalPages}</button>`;
     }
@@ -1091,7 +1106,7 @@ function createInvitationCodeItem(code) {
         '1quarter': '1季度',
         '6months': '半年',
         '1year': '1年',
-        'permanent': '永久'
+        'permanent': '永久',
     }[code.durationType] || code.durationType || '未知';
 
     // 用户到期时间（仅在已使用时显示）
@@ -1153,7 +1168,7 @@ async function createInvitationCode() {
     const durationType = form.querySelector('select[name="durationType"]').value;
 
     const requestData = {
-        durationType: durationType || 'permanent'
+        durationType: durationType || 'permanent',
     };
 
     // 禁用提交按钮防止重复提交
@@ -1165,7 +1180,7 @@ async function createInvitationCode() {
         const response = await fetch('/api/invitation-codes/create', {
             method: 'POST',
             headers: getRequestHeaders(),
-            body: JSON.stringify(requestData)
+            body: JSON.stringify(requestData),
         });
 
         if (!response.ok) {
@@ -1181,7 +1196,7 @@ async function createInvitationCode() {
             '1quarter': '1季度',
             '6months': '半年',
             '1year': '1年',
-            'permanent': '永久'
+            'permanent': '永久',
         }[durationType] || '未知';
         alert(`邀请码创建成功：${newCode.code}\n有效期类型：${durationText}`);
 
@@ -1213,7 +1228,7 @@ async function deleteInvitationCode(code) {
     try {
         const response = await fetch(`/api/invitation-codes/${code}`, {
             method: 'DELETE',
-            headers: getRequestHeaders()
+            headers: getRequestHeaders(),
         });
 
         if (!response.ok) {
@@ -1250,7 +1265,7 @@ async function createBatchInvitationCodes() {
 
     const requestData = {
         count,
-        durationType: durationType || 'permanent'
+        durationType: durationType || 'permanent',
     };
 
     // 禁用提交按钮防止重复提交
@@ -1262,7 +1277,7 @@ async function createBatchInvitationCodes() {
         const response = await fetch('/api/invitation-codes/batch-create', {
             method: 'POST',
             headers: getRequestHeaders(),
-            body: JSON.stringify(requestData)
+            body: JSON.stringify(requestData),
         });
 
         if (!response.ok) {
@@ -1278,7 +1293,7 @@ async function createBatchInvitationCodes() {
             '1quarter': '1季度',
             '6months': '半年',
             '1year': '1年',
-            'permanent': '永久'
+            'permanent': '永久',
         }[durationType] || '未知';
         alert(`成功创建了 ${result.count} 个邀请码\n有效期类型：${durationText}`);
 
@@ -1421,7 +1436,7 @@ function downloadCodes(codeObjects, filename) {
         '1quarter': '1季度',
         '6months': '半年',
         '1year': '1年',
-        'permanent': '永久'
+        'permanent': '永久',
     };
 
     // 创建文本内容（包含类型提示）
@@ -1475,7 +1490,7 @@ async function deleteSelectedCodes() {
         const response = await fetch('/api/invitation-codes/batch-delete', {
             method: 'POST',
             headers: getRequestHeaders(),
-            body: JSON.stringify({ codes: selectedCodes })
+            body: JSON.stringify({ codes: selectedCodes }),
         });
 
         if (!response.ok) {
@@ -1514,7 +1529,7 @@ async function cleanupExpiredInvitationCodes() {
     try {
         const response = await fetch('/api/invitation-codes/cleanup', {
             method: 'POST',
-            headers: getRequestHeaders()
+            headers: getRequestHeaders(),
         });
 
         if (!response.ok) {
@@ -1722,7 +1737,7 @@ async function loadAnnouncements() {
 
         const response = await fetch('/api/announcements', {
             method: 'GET',
-            headers: getRequestHeaders()
+            headers: getRequestHeaders(),
         });
 
         if (!response.ok) {
@@ -1876,7 +1891,7 @@ async function createAnnouncement() {
         title: title,
         content: content,
         type: 'info', // 默认类型为信息
-        enabled: enabled
+        enabled: enabled,
     };
 
     // 验证必填字段
@@ -1898,7 +1913,7 @@ async function createAnnouncement() {
         const response = await fetch('/api/announcements', {
             method: 'POST',
             headers: getRequestHeaders(),
-            body: JSON.stringify(data)
+            body: JSON.stringify(data),
         });
 
         if (!response.ok) {
@@ -1931,7 +1946,7 @@ async function toggleAnnouncement(announcementId) {
     try {
         const response = await fetch(`/api/announcements/${announcementId}/toggle`, {
             method: 'POST',
-            headers: getRequestHeaders()
+            headers: getRequestHeaders(),
         });
 
         if (!response.ok) {
@@ -1963,7 +1978,7 @@ async function deleteAnnouncement(announcementId) {
     try {
         const response = await fetch(`/api/announcements/${announcementId}`, {
             method: 'DELETE',
-            headers: getRequestHeaders()
+            headers: getRequestHeaders(),
         });
 
         if (!response.ok) {
@@ -1993,7 +2008,7 @@ async function loadLoginAnnouncements() {
 
         const response = await fetch('/api/announcements/login', {
             method: 'GET',
-            headers: getRequestHeaders()
+            headers: getRequestHeaders(),
         });
 
         if (!response.ok) {
@@ -2037,7 +2052,7 @@ function createLoginAnnouncementItem(announcement) {
         'info': '信息',
         'warning': '警告',
         'success': '成功',
-        'error': '错误'
+        'error': '错误',
     };
     const typeName = typeMap[announcement.type] || '信息';
 
@@ -2165,7 +2180,7 @@ async function createLoginAnnouncement(formElement) {
         title: title,
         content: content,
         type: type,
-        enabled: enabled
+        enabled: enabled,
     };
 
     console.log('Login announcement form data:', data);
@@ -2189,7 +2204,7 @@ async function createLoginAnnouncement(formElement) {
         const response = await fetch('/api/announcements/login', {
             method: 'POST',
             headers: getRequestHeaders(),
-            body: JSON.stringify(data)
+            body: JSON.stringify(data),
         });
 
         if (!response.ok) {
@@ -2222,7 +2237,7 @@ async function toggleLoginAnnouncement(announcementId) {
     try {
         const response = await fetch(`/api/announcements/login/${announcementId}/toggle`, {
             method: 'POST',
-            headers: getRequestHeaders()
+            headers: getRequestHeaders(),
         });
 
         if (!response.ok) {
@@ -2254,7 +2269,7 @@ async function deleteLoginAnnouncement(announcementId) {
     try {
         const response = await fetch(`/api/announcements/login/${announcementId}`, {
             method: 'DELETE',
-            headers: getRequestHeaders()
+            headers: getRequestHeaders(),
         });
 
         if (!response.ok) {
@@ -2288,7 +2303,7 @@ async function loadEmailConfig() {
     try {
         const response = await fetch('/api/email-config/get', {
             method: 'GET',
-            headers: getRequestHeaders()
+            headers: getRequestHeaders(),
         });
 
         if (!response.ok) {
@@ -2330,7 +2345,7 @@ async function saveEmailConfig() {
             user: $('#emailSmtpUser').val().trim(),
             password: $('#emailSmtpPassword').val() || '',  // 确保密码字段不为 undefined
             from: $('#emailFrom').val().trim(),
-            fromName: $('#emailFromName').val().trim() || 'SillyTavern'
+            fromName: $('#emailFromName').val().trim() || 'SillyTavern',
         };
 
         // 验证必填字段
@@ -2351,7 +2366,7 @@ async function saveEmailConfig() {
         const response = await fetch('/api/email-config/save', {
             method: 'POST',
             headers: getRequestHeaders(),
-            body: JSON.stringify(config)
+            body: JSON.stringify(config),
         });
 
         if (!response.ok) {
@@ -2401,7 +2416,7 @@ async function testEmailConfig() {
         const response = await fetch('/api/email-config/test', {
             method: 'POST',
             headers: getRequestHeaders(),
-            body: JSON.stringify({ testEmail })
+            body: JSON.stringify({ testEmail }),
         });
 
         if (!response.ok) {
@@ -2473,7 +2488,7 @@ async function loadOAuthConfiguration() {
     try {
         const response = await fetch('/api/oauth-config/get', {
             method: 'GET',
-            headers: getRequestHeaders()
+            headers: getRequestHeaders(),
         });
 
         if (!response.ok) {
@@ -2580,7 +2595,7 @@ async function saveOAuthConfiguration() {
         const response = await fetch('/api/oauth-config/save', {
             method: 'POST',
             headers: getRequestHeaders(),
-            body: JSON.stringify(config)
+            body: JSON.stringify(config),
         });
 
         if (!response.ok) {
@@ -2602,12 +2617,183 @@ async function saveOAuthConfiguration() {
     }
 }
 
+// API Config Sharing Functions
+
+// 显示 API 配置共享选项卡
+function showApiConfigTab() {
+    hideAllTabs();
+    const apiConfigBlock = document.querySelector('.apiConfigBlock');
+    if (apiConfigBlock) {
+        apiConfigBlock.style.display = 'block';
+        loadApiConfigs();
+
+        // Bind refresh button here as well to be safe
+        const refreshBtn = document.getElementById('refreshApiConfigs');
+        if (refreshBtn) {
+            refreshBtn.removeEventListener('click', loadApiConfigs);
+            refreshBtn.addEventListener('click', loadApiConfigs);
+        }
+    }
+}
+
+// 加载 API 配置列表
+async function loadApiConfigs() {
+    try {
+        const container = document.getElementById('apiConfigListContainer');
+        if (container) {
+            container.innerHTML = '<div class="loading-spinner"><i class="fa-solid fa-spinner fa-spin"></i> Loading...</div>';
+        }
+
+        const response = await fetch('/api/admin/api-config/list', {
+            method: 'POST',
+            headers: getRequestHeaders(),
+        });
+
+        if (!response.ok) {
+            throw new Error('Failed to load api configs');
+        }
+
+        const data = await response.json();
+        renderApiConfigs(data);
+    } catch (error) {
+        console.error('Error loading api configs:', error);
+        const container = document.getElementById('apiConfigListContainer');
+        if (container) {
+            container.innerHTML = `<div class="error-message">加载失败: ${error.message}</div>`;
+        }
+    }
+}
+
+// 渲染 API 配置列表
+function renderApiConfigs(data) {
+    const container = document.getElementById('apiConfigListContainer');
+    if (!container) return;
+
+    if (!data || Object.keys(data).length === 0) {
+        container.innerHTML = '<div class="empty-state">暂无可用配置</div>';
+        return;
+    }
+
+    let html = '';
+
+    // API Types mapping
+    const apiNames = {
+        'openai': 'OpenAI / Chat Completion',
+        'anthropic': 'Anthropic (Claude)',
+        'kobold': 'KoboldAI',
+        'koboldhorde': 'Kobold Horde',
+        'novel': 'NovelAI',
+        'textgenerationwebui': 'Text Generation WebUI',
+    };
+
+    let hasConfigs = false;
+
+    for (const [apiId, configs] of Object.entries(data)) {
+        if (configs.length === 0) continue;
+        hasConfigs = true;
+
+        html += `
+            <div class="api-group" style="margin-bottom: 20px; background: var(--SmartThemeBlurTintColor); border-radius: 8px; overflow: hidden; border: 1px solid var(--SmartThemeBorderColor);">
+                <div class="api-group-header" style="padding: 10px 15px; background: var(--SmartThemeChatTintColor); font-weight: bold; border-bottom: 1px solid var(--SmartThemeBorderColor); color: var(--SmartThemeBodyColor);">
+                    ${apiNames[apiId] || apiId}
+                </div>
+                <div class="api-configs-list" style="padding: 10px;">
+        `;
+
+        configs.forEach(config => {
+            const isShared = config.isShared;
+            const btnClass = isShared ? 'menu_button warning' : 'menu_button';
+            const btnText = isShared ? '<i class="fa-solid fa-share-alt-square"></i> 已共享' : '<i class="fa-solid fa-share-alt"></i> 未共享';
+            const btnAction = isShared ? 'unshare' : 'share';
+            const title = isShared ? '点击取消共享' : '点击标记为共享';
+
+            html += `
+                <div class="api-config-item flex-container alignItemsCenter" style="padding: 8px; border-bottom: 1px solid var(--SmartThemeBorderColor); justify-content: space-between; color: var(--SmartThemeBodyColor);">
+                    <div class="config-info">
+                        <div class="config-name" style="font-weight: bold;">${config.name}</div>
+                        <div class="config-meta" style="font-size: 0.85em; opacity: 0.7;">
+                            创建者: ${config.handle}
+                        </div>
+                    </div>
+                    <div class="config-actions">
+                        <button class="${btnClass} share-toggle-btn" 
+                                title="${title}"
+                                data-api-id="${config.apiId}" 
+                                data-name="${config.name}" 
+                                data-path="${config.path}"
+                                data-handle="${config.handle}"
+                                data-action="${btnAction}">
+                            ${btnText}
+                        </button>
+                    </div>
+                </div>
+            `;
+        });
+
+        html += `
+                </div>
+            </div>
+        `;
+    }
+
+    if (!hasConfigs) {
+        container.innerHTML = '<div class="empty-state" style="padding: 20px; text-align: center; color: var(--SmartThemeBodyColor);">暂无可用配置</div>';
+        return;
+    }
+
+    container.innerHTML = html;
+
+    // Bind events
+    container.querySelectorAll('.share-toggle-btn').forEach(btn => {
+        btn.addEventListener('click', handleShareToggle);
+    });
+}
+
+// 处理共享切换
+async function handleShareToggle(e) {
+    const btn = e.currentTarget;
+    const apiId = btn.dataset.apiId;
+    const presetName = btn.dataset.name;
+    const originalPath = btn.dataset.path;
+    const handle = btn.dataset.handle;
+    const action = btn.dataset.action;
+
+    btn.disabled = true;
+    const originalContent = btn.innerHTML;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+
+    try {
+        const endpoint = action === 'share' ? '/api/admin/api-config/share' : '/api/admin/api-config/unshare';
+        const body = { apiId, presetName, originalPath, handle };
+
+        const response = await fetch(endpoint, {
+            method: 'POST',
+            headers: getRequestHeaders(),
+            body: JSON.stringify(body),
+        });
+
+        if (!response.ok) {
+            throw new Error('Operation failed');
+        }
+
+        // Reload list to refresh state
+        await loadApiConfigs();
+
+    } catch (error) {
+        console.error('Share toggle failed:', error);
+        alert('操作失败: ' + error.message);
+        btn.innerHTML = originalContent;
+        btn.disabled = false;
+    }
+}
+
 // 导出函数供外部调用
 if (typeof window !== 'undefined') {
     window.initializeAdminExtensions = initializeAdminExtensions;
     window.toggleAnnouncement = toggleAnnouncement;
     window.deleteAnnouncement = deleteAnnouncement;
     window.showOAuthConfigTab = showOAuthConfigTab;
+    window.showApiConfigTab = showApiConfigTab;
     window.loadOAuthConfiguration = loadOAuthConfiguration;
     window.saveOAuthConfiguration = saveOAuthConfiguration;
 }
