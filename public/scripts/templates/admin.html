@@ -21,6 +21,9 @@
         <button type="button" class="oauthConfigButton menu_button menu_button_icon" data-target-tab="oauthConfigBlock">
             <h4 data-i18n="OAuth Config">OAuth配置</h4>
         </button>
+        <button type="button" class="apiConfigButton menu_button menu_button_icon" data-target-tab="apiConfigBlock">
+            <h4 data-i18n="API Config Share">API 配置共享</h4>
+        </button>
     </nav>
 
     <div class="userAccountTemplate template_element">
@@ -855,6 +858,28 @@
                         <li>建议在生产环境使用 HTTPS 以确保安全性</li>
                     </ul>
                 </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Config Sharing Tab -->
+    <div class="navTab apiConfigBlock" style="display: none;">
+        <div class="flex-container flexFlowColumn flexGap10">
+            <h3 data-i18n="API Configuration Sharing">API 配置共享</h3>
+            <p class="description" style="color: var(--SmartThemeBodyColor);">
+                选择您希望与新用户共享的 API 预设配置。被选中的配置将在新用户首次登录时自动复制到其账户中。
+            </p>
+
+            <div class="apiConfigListContainer" id="apiConfigListContainer" style="max-height: 600px; overflow-y: auto;">
+                <!-- Content will be loaded dynamically -->
+                <div class="loading-spinner"><i class="fa-solid fa-spinner fa-spin"></i> Loading...</div>
+            </div>
+
+            <div class="flex-container justifyCenter flexGap10">
+                <button type="button" class="menu_button menu_button_icon" id="refreshApiConfigs">
+                    <i class="fa-fw fa-solid fa-refresh"></i>
+                    <span data-i18n="Refresh">刷新列表</span>
+                </button>
             </div>
         </div>
     </div>

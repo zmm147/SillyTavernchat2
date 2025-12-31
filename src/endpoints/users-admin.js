@@ -4,7 +4,6 @@ import path from 'node:path';
 
 import storage from 'node-persist';
 import express from 'express';
-import lodash from 'lodash';
 import { checkForNewContent, CONTENT_TYPES } from './content-manager.js';
 import {
     KEY_PREFIX,
@@ -21,9 +20,63 @@ import {
 import { DEFAULT_USER } from '../constants.js';
 import systemMonitor from '../system-monitor.js';
 import { isEmailServiceAvailable, sendInactiveUserDeletionNotice } from '../email-service.js';
-
+import sanitize from 'sanitize-filename';
 
 export const router = express.Router();
+
+const SHARED_CONFIGS_DIR = '.shared-api-configs';
+
+/**
+ * Gets the folder and extension for the preset settings based on the API source ID.
+ * Copied from presets.js to avoid circular dependencies or modifying the other file.
+ * @param {string} apiId API source ID
+ * @param {import('../users.js').UserDirectoryList} directories User directories
+ * @returns {{folder: string?, extension: string?}} Object containing the folder and extension for the preset settings
+ */
+function getPresetSettingsByAPI(apiId, directories) {
+    switch (apiId) {
+        case 'kobold':
+        case 'koboldhorde':
+            return { folder: directories.koboldAI_Settings, extension: '.json' };
+        case 'novel':
+            return { folder: directories.novelAI_Settings, extension: '.json' };
+        case 'textgenerationwebui':
+            return { folder: directories.textGen_Settings, extension: '.json' };
+        case 'openai':
+            return { folder: directories.openAI_Settings, extension: '.json' };
+        case 'instruct':
+            return { folder: directories.instruct, extension: '.json' };
+        case 'context':
+            return { folder: directories.context, extension: '.json' };
+        case 'sysprompt':
+            return { folder: directories.sysprompt, extension: '.json' };
+        case 'reasoning':
+            return { folder: directories.reasoning, extension: '.json' };
+        default:
+            return { folder: null, extension: null };
+    }
+}
+
+/**
+ * Helper to get the shared configs directory path
+ */
+function getSharedConfigsDir() {
+    return path.join(globalThis.DATA_ROOT, SHARED_CONFIGS_DIR);
+}
+
+/**
+ * Ensures the shared configs directory exists
+ */
+async function ensureSharedConfigsDir() {
+    const dir = getSharedConfigsDir();
+    try {
+        await fsPromises.mkdir(dir, { recursive: true });
+    } catch (err) {
+        // Ignore if exists
+    }
+    return dir;
+}
+
 
 /**
  * @typedef {import('../users.js').UserViewModel & {
@@ -655,5 +708,169 @@ router.post('/delete-inactive-users', requireAdminMiddleware, async (request, re
     } catch (error) {
         console.error('Delete inactive users failed:', error);
         return response.status(500).json({ error: '删除不活跃用户失败: ' + error.message });
+    }
+});
+
+/**
+ * API Config Sharing Routes
+ */
+
+// List all shareable API configs from all users
+router.post('/api-config/list', requireAdminMiddleware, async (request, response) => {
+    try {
+        const userHandles = await getAllUserHandles();
+        const apiIds = ['kobold', 'koboldhorde', 'novel', 'textgenerationwebui', 'openai'];
+        const results = {};
+
+        for (const apiId of apiIds) {
+            results[apiId] = [];
+        }
+
+        for (const handle of userHandles) {
+            const directories = getUserDirectories(handle);
+
+            for (const apiId of apiIds) {
+                const settings = getPresetSettingsByAPI(apiId, directories);
+                if (!settings.folder || !fs.existsSync(settings.folder)) continue;
+
+                try {
+                    const files = await fsPromises.readdir(settings.folder);
+                    for (const file of files) {
+                        if (file.endsWith('.json')) {
+                            const presetName = file.replace(/\.json$/, '');
+                            results[apiId].push({
+                                name: presetName,
+                                handle: handle,
+                                path: path.join(settings.folder, file),
+                                apiId: apiId,
+                            });
+                        }
+                    }
+                } catch (err) {
+                    console.error(`Error reading ${apiId} presets for ${handle}:`, err);
+                }
+            }
+        }
+
+        // Also check if they are shared
+        const sharedDir = await ensureSharedConfigsDir();
+        const sharedFiles = await fsPromises.readdir(sharedDir);
+        const sharedConfigs = [];
+
+        for (const file of sharedFiles) {
+            if (file.endsWith('.json')) {
+                try {
+                    const content = JSON.parse(await fsPromises.readFile(path.join(sharedDir, file), 'utf8'));
+                    sharedConfigs.push(content);
+                } catch (e) {
+                    console.error('Error reading shared config metadata:', e);
+                }
+            }
+        }
+
+        // Mark shared status
+        for (const apiId of apiIds) {
+            for (const config of results[apiId]) {
+                const isShared = sharedConfigs.some(s =>
+                    s.apiId === config.apiId &&
+                    s.presetName === config.name &&
+                    s.originalPath === config.path,
+                );
+                config.isShared = isShared;
+            }
+        }
+
+        return response.json(results);
+    } catch (error) {
+        console.error('List api configs failed:', error);
+        return response.sendStatus(500);
+    }
+});
+
+// Share a specific config
+router.post('/api-config/share', requireAdminMiddleware, async (request, response) => {
+    try {
+        const { apiId, presetName, originalPath, handle } = request.body;
+
+        if (!apiId || !presetName || !originalPath) {
+            return response.status(400).json({ error: 'Missing required fields' });
+        }
+
+        if (!fs.existsSync(originalPath)) {
+            return response.status(404).json({ error: 'Original config file not found' });
+        }
+
+        const sharedDir = await ensureSharedConfigsDir();
+
+        // Create a unique ID for the shared config metadata file
+        const safePresetName = sanitize(presetName);
+        const metadataFilename = `${apiId}-${safePresetName}.json`;
+        const metadataPath = path.join(sharedDir, metadataFilename);
+
+        const metadata = {
+            apiId,
+            presetName,
+            originalPath,
+            sharedAt: Date.now(),
+            sharedBy: request.user?.handle || 'admin',
+            originalCreatedBy: handle,
+        };
+
+        await fsPromises.writeFile(metadataPath, JSON.stringify(metadata, null, 4));
+
+        return response.json({ success: true, metadata });
+    } catch (error) {
+        console.error('Share api config failed:', error);
+        return response.sendStatus(500);
+    }
+});
+
+// Unshare a config
+router.post('/api-config/unshare', requireAdminMiddleware, async (request, response) => {
+    try {
+        const { apiId, presetName } = request.body;
+        if (!apiId || !presetName) {
+            return response.status(400).json({ error: 'Missing required fields' });
+        }
+
+        const sharedDir = await ensureSharedConfigsDir();
+        const safePresetName = sanitize(presetName);
+        const metadataFilename = `${apiId}-${safePresetName}.json`;
+        const metadataPath = path.join(sharedDir, metadataFilename);
+
+        if (fs.existsSync(metadataPath)) {
+            await fsPromises.unlink(metadataPath);
+            return response.json({ success: true });
+        } else {
+            return response.status(404).json({ error: 'Shared config not found' });
+        }
+    } catch (error) {
+        console.error('Unshare api config failed:', error);
+        return response.sendStatus(500);
+    }
+});
+
+// Get currently shared configs
+router.post('/api-config/get-shared', requireAdminMiddleware, async (request, response) => {
+    try {
+        const sharedDir = await ensureSharedConfigsDir();
+        const sharedFiles = await fsPromises.readdir(sharedDir);
+        const sharedConfigs = [];
+
+        for (const file of sharedFiles) {
+            if (file.endsWith('.json')) {
+                try {
+                    const content = JSON.parse(await fsPromises.readFile(path.join(sharedDir, file), 'utf8'));
+                    sharedConfigs.push(content);
+                } catch (e) {
+                    console.error('Error reading shared config metadata:', e);
+                }
+            }
+        }
+
+        return response.json(sharedConfigs);
+    } catch (error) {
+        console.error('Get shared api configs failed:', error);
+        return response.sendStatus(500);
     }
 });

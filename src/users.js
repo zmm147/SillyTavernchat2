@@ -116,6 +116,73 @@ const STORAGE_KEYS = {
  * Ensures that the content directories exist.
  * @returns {Promise<import('./users.js').UserDirectoryList[]>} - The list of user directories
  */
+export async function copySharedConfigsToUser(handle) {
+    const sharedDir = path.join(globalThis.DATA_ROOT, '.shared-api-configs');
+    if (!fs.existsSync(sharedDir)) return;
+
+    try {
+        const sharedFiles = await fs.promises.readdir(sharedDir);
+        const userDirectories = getUserDirectories(handle);
+
+        for (const file of sharedFiles) {
+            if (!file.endsWith('.json')) continue;
+
+            try {
+                const metadata = JSON.parse(await fs.promises.readFile(path.join(sharedDir, file), 'utf8'));
+
+                let targetDir = null;
+                switch (metadata.apiId) {
+                    case 'kobold':
+                    case 'koboldhorde':
+                        targetDir = userDirectories.koboldAI_Settings; break;
+                    case 'novel':
+                        targetDir = userDirectories.novelAI_Settings; break;
+                    case 'textgenerationwebui':
+                        targetDir = userDirectories.textGen_Settings; break;
+                    case 'openai':
+                        targetDir = userDirectories.openAI_Settings; break;
+                    case 'instruct':
+                        targetDir = userDirectories.instruct; break;
+                    case 'context':
+                        targetDir = userDirectories.context; break;
+                    case 'sysprompt':
+                        targetDir = userDirectories.sysprompt; break;
+                    case 'reasoning':
+                        targetDir = userDirectories.reasoning; break;
+                }
+
+                if (!targetDir) continue;
+                if (!fs.existsSync(metadata.originalPath)) continue;
+
+                const targetFilename = `${metadata.presetName}.json`;
+                const targetPath = path.join(targetDir, targetFilename);
+
+                if (!fs.existsSync(targetPath)) {
+                    console.log(`Copying shared config ${metadata.presetName} to user ${handle}`);
+                    await fs.promises.copyFile(metadata.originalPath, targetPath);
+                } else {
+                    const sharedTargetFilename = `${metadata.presetName}-shared.json`;
+                    const sharedTargetPath = path.join(targetDir, sharedTargetFilename);
+
+                    if (!fs.existsSync(sharedTargetPath)) {
+                        console.log(`Copying shared config ${metadata.presetName} to user ${handle} (as shared)`);
+                        await fs.promises.copyFile(metadata.originalPath, sharedTargetPath);
+                    }
+                }
+
+            } catch (e) {
+                console.error('Error processing shared config:', e);
+            }
+        }
+    } catch (err) {
+        console.error('Error in copySharedConfigsToUser:', err);
+    }
+}
+
+/**
+ * Ensures that the content directories exist.
+ * @returns {Promise<import('./users.js').UserDirectoryList[]>} - The list of user directories
+ */
 export async function ensurePublicDirectoriesExist() {
     // 首先确保公共目录存在
     for (const dir of Object.values(PUBLIC_DIRECTORIES)) {
@@ -137,13 +204,18 @@ export async function ensurePublicDirectoriesExist() {
 
     for (let i = 0; i < directoriesList.length; i += BATCH_SIZE) {
         const batch = directoriesList.slice(i, i + BATCH_SIZE);
+        const batchHandles = userHandles.slice(i, i + BATCH_SIZE);
 
         // 并发处理当前批次
-        await Promise.all(batch.map(async (userDirectories) => {
+        await Promise.all(batch.map(async (userDirectories, index) => {
             for (const dir of Object.values(userDirectories)) {
                 if (!fs.existsSync(dir)) {
                     fs.mkdirSync(dir, { recursive: true });
                 }
+            }
+            const handle = batchHandles[index];
+            if (handle) {
+                await copySharedConfigsToUser(handle);
             }
         }));
 
@@ -154,7 +226,7 @@ export async function ensurePublicDirectoriesExist() {
     }
 
     if (totalUsers > 20) {
-        console.log(`✓ 所有用户目录创建完成`);
+        console.log('✓ 所有用户目录创建完成');
     }
 
     return directoriesList;
